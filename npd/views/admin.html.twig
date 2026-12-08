@@ -119,8 +119,14 @@
                 <pre class="bg-gray-50 border rounded p-3 overflow-x-auto text-xs">POST {{ base_url }}/npd/income
 X-Npd-Timestamp: 1764000000
 X-Npd-Signature: hex(hmac_sha256(timestamp + "." + тело_запроса, секрет))
-{"amount": "199.00", "description": "Стихи на заказ", "ref": "Д-1001"}</pre>
+{"amount": "890.00", "description": "Подписка на сервис: Месяц", "ref": "ORDER-1001"}</pre>
                 <p class="mt-1 text-xs text-gray-500">Секрет: <code class="bg-gray-100 px-1 rounded">{{ api_secret }}</code> — показывать только тем, кому доверяете.</p>
+            </div>
+
+            <div>
+                <p class="text-gray-700 mb-1"><strong>Вебхук ЮKassa</strong> — обязателен: по нему оплата попадает в журнал чеков. Без вебхука чеки не появятся:</p>
+                <pre class="bg-gray-50 border rounded p-3 overflow-x-auto text-xs">{{ base_url }}/yookassa/webhook</pre>
+                <p class="mt-1 text-xs text-gray-500">В личном кабинете ЮKassa: Интеграция → HTTP-уведомления. События: <code class="bg-gray-100 px-1 rounded">payment.succeeded</code> и <code class="bg-gray-100 px-1 rounded">payment.canceled</code>.</p>
             </div>
 
             <div>

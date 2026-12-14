@@ -162,6 +162,31 @@
   white-space: pre-wrap;
 }
 
+.wc-consent {
+  padding: 14px;
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #374151;
+}
+.wc-consent-label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.wc-consent-box { margin-top: 2px; width: 16px; height: 16px; flex: 0 0 auto; }
+.wc-consent-link { color: var(--wc-color); text-decoration: underline; }
+.wc-consent-btn {
+  margin-top: 10px;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--wc-color);
+  color: var(--wc-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wc-consent-btn:disabled { opacity: .5; cursor: default; }
+
 .wc-form {
   display: flex;
   align-items: flex-end;

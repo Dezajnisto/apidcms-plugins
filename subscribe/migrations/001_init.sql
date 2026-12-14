@@ -7,7 +7,9 @@ CREATE TABLE IF NOT EXISTS plugin_subscribe_log (
     email TEXT NOT NULL DEFAULT '',
     ip_hash TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'ok',
-    error TEXT NOT NULL DEFAULT ''
+    error TEXT NOT NULL DEFAULT '',
+    consent_version TEXT NOT NULL DEFAULT '',
+    consent_at DATETIME DEFAULT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_subscribe_log_ip

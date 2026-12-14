@@ -208,6 +208,11 @@ class Forum
             'flash' => Flash::take(),
             'uploads' => $this->settings->bool('uploads_enabled', true),
             'upload_max' => $this->settings->int('upload_max_mb', 5),
+            'require_consent' => $this->settings->bool('require_consent', false),
+            'require_publish_consent' => $this->settings->bool('require_publish_consent', false),
+            'consent_url' => (string) $this->settings->get('consent_url', '/consent'),
+            'consent_publication_url' => (string) $this->settings->get('consent_publication_url', '/consent-publication'),
+            'consent_version' => (string) $this->settings->get('consent_version', '2026-12-14'),
             'user' => $this->guard->user(),
             'need_name' => $this->guard->user() === null && !$this->store->hasAccounts(),
         ]);
@@ -257,6 +262,11 @@ class Forum
             'flash' => Flash::take(),
             'uploads' => $this->settings->bool('uploads_enabled', true),
             'upload_max' => $this->settings->int('upload_max_mb', 5),
+            'require_consent' => $this->settings->bool('require_consent', false),
+            'require_publish_consent' => $this->settings->bool('require_publish_consent', false),
+            'consent_url' => (string) $this->settings->get('consent_url', '/consent'),
+            'consent_publication_url' => (string) $this->settings->get('consent_publication_url', '/consent-publication'),
+            'consent_version' => (string) $this->settings->get('consent_version', '2026-12-14'),
             'need_name' => $this->guard->user() === null && !$this->store->hasAccounts(),
         ]);
     }
@@ -275,6 +285,15 @@ class Forum
         $deny = $this->guard->denyReason($channel);
         if ($deny !== '') {
             Flash::set('error', $deny);
+            $this->redirect($back);
+        }
+
+        if ($this->settings->bool('require_consent', false) && empty($_POST['pd_consent'])) {
+            Flash::set('error', 'Поставьте галочку согласия на обработку персональных данных.');
+            $this->redirect($back);
+        }
+        if ($this->settings->bool('require_publish_consent', false) && empty($_POST['publish_consent'])) {
+            Flash::set('error', 'Поставьте галочку согласия на публикацию имени и текста сообщения.');
             $this->redirect($back);
         }
 
@@ -324,6 +343,9 @@ class Forum
             'count_links' => Markdown::linkCount($content),
             'ip_hash' => $antispam->ipHash(),
         ]);
+        if (!empty($_POST['pd_consent']) || !empty($_POST['publish_consent'])) {
+            self::logConsent('topic', (int) $topic['id'], (string) ($_POST['consent_version'] ?? $this->settings->get('consent_version', '2026-12-14')));
+        }
 
         if ($verdict['status'] === 'published') {
             Flash::set('ok', 'Тема создана.');
@@ -350,6 +372,15 @@ class Forum
         }
         if ((int) $topic['is_locked'] === 1) {
             Flash::set('error', 'Тема закрыта.');
+            $this->redirect($back);
+        }
+
+        if ($this->settings->bool('require_consent', false) && empty($_POST['pd_consent'])) {
+            Flash::set('error', 'Поставьте галочку согласия на обработку персональных данных.');
+            $this->redirect($back);
+        }
+        if ($this->settings->bool('require_publish_consent', false) && empty($_POST['publish_consent'])) {
+            Flash::set('error', 'Поставьте галочку согласия на публикацию имени и текста сообщения.');
             $this->redirect($back);
         }
 
@@ -389,6 +420,10 @@ class Forum
             'ip_hash' => $antispam->ipHash(),
         ]);
 
+        if (!empty($_POST['pd_consent']) || !empty($_POST['publish_consent'])) {
+            self::logConsent('reply', $postId, (string) ($_POST['consent_version'] ?? $this->settings->get('consent_version', '2026-12-14')));
+        }
+
         if (!empty($_POST['notify']) && $user !== null) {
             $this->store->follow((int) $topic['id'], (int) $user['id']);
         }
@@ -404,6 +439,20 @@ class Forum
         $total = (int) $topic['count_posts'] + 1;
         $lastPage = max(1, (int) ceil($total / self::POSTS_PER_PAGE));
         $this->redirect($back . ($lastPage > 1 ? '?page=' . $lastPage : '') . '#post-' . $postId);
+    }
+
+    private static function logConsent(string $action, int $id, string $version): void
+    {
+        $version = preg_replace('/[^a-zA-Z0-9._-]/', '', $version) ?: 'unknown';
+        $base = defined('STORAGE_PATH') ? STORAGE_PATH : dirname(__DIR__, 3) . '/storage';
+        $dir = $base . '/logs';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $line = date('Y-m-d H:i:s') . ' | ' . ($_SERVER['REMOTE_ADDR'] ?? '-') . ' | community_' . $action
+            . ' | id=' . $id . ' | form=' . $action . ' | consent_version=' . $version . ' | '
+            . substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? '-'), 0, 100) . PHP_EOL;
+        @file_put_contents($dir . '/pd_consent.log', $line, FILE_APPEND | LOCK_EX);
     }
 
     private function moderate(array $channel, array $topic): void

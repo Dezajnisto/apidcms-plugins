@@ -101,6 +101,9 @@ class Settings
             'color' => (string) $this->get('color', '#2563eb'),
             'position' => (string) $this->get('position', 'right'),
             'online' => $this->bool('online', true),
+            'require_consent' => $this->bool('require_consent', false),
+            'consent_url' => (string) $this->get('consent_url', '/consent'),
+            'consent_version' => (string) $this->get('consent_version', '2026-12-14'),
         ];
     }
 

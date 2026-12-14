@@ -94,6 +94,20 @@ class FrontChatController
         }
 
         $input = self::input();
+        $requireConsent = $chat->settings()->bool('require_consent', false);
+        $hasConsent = !empty($input['consent']);
+        if ($requireConsent && !$hasConsent) {
+            self::json(['ok' => false, 'error' => 'нужно согласие на обработку персональных данных'], 400);
+            return;
+        }
+        $consentVersion = '';
+        if ($hasConsent) {
+            $consentVersion = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) ($input['consent_version'] ?? ''));
+            if ($consentVersion === '' || $consentVersion === null) {
+                $consentVersion = 'unknown';
+            }
+        }
+        $now = date('Y-m-d H:i:s');
         $thread = $chat->createThread([
             'site' => $_SERVER['HTTP_HOST'] ?? '',
             'page_url' => self::cleanLine((string) ($input['page'] ?? ''), 500),
@@ -102,11 +116,17 @@ class FrontChatController
             'ip_hash' => self::ipHash($ip),
             'visitor_name' => self::cleanLine((string) ($input['name'] ?? ''), 120),
             'visitor_contact' => self::cleanLine((string) ($input['contact'] ?? ''), 190),
+            'consent_version' => $consentVersion,
+            'consented_at' => $hasConsent ? $now : null,
         ]);
 
         if (!$thread) {
             self::json(['ok' => false, 'error' => 'не удалось создать обращение'], 500);
             return;
+        }
+
+        if ($hasConsent) {
+            self::logConsent((int) $thread['id'], $ip, $consentVersion);
         }
 
         self::json([
@@ -249,6 +269,19 @@ class FrontChatController
             self::$chat = new Chat();
         }
         return self::$chat;
+    }
+
+    private static function logConsent(int $threadId, string $ip, string $version): void
+    {
+        $base = defined('STORAGE_PATH') ? STORAGE_PATH : dirname(__DIR__, 3) . '/storage';
+        $dir = $base . '/logs';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $line = date('Y-m-d H:i:s') . ' | ' . $ip . ' | plugin_webchat_threads | id=' . $threadId
+            . ' | form=chat | consent_version=' . $version . ' | '
+            . substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? '-'), 0, 100) . PHP_EOL;
+        @file_put_contents($dir . '/pd_consent.log', $line, FILE_APPEND | LOCK_EX);
     }
 
     private static function asset(string $file, string $contentType): void

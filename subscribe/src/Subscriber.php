@@ -30,12 +30,23 @@ class Subscriber
             self::json(['ok' => true, 'text' => 'Готово! Проверьте почту и подтвердите подписку.']);
         }
 
+        $settings = new Settings();
+        if ($settings->bool('require_consent', false) && empty($input['consent'])) {
+            self::json(['ok' => false, 'error' => 'Нужно согласие на получение рекламных и информационных сообщений.'], 422);
+        }
+
         $email = trim((string) ($input['email'] ?? ''));
         if ($email === '' || mb_strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             self::json(['ok' => false, 'error' => 'Кажется, в адресе опечатка. Проверьте email.'], 422);
         }
 
-        $settings = new Settings();
+        $consentVersion = '';
+        if (!empty($input['consent'])) {
+            $consentVersion = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) ($input['consent_version'] ?? ''));
+            if ($consentVersion === '' || $consentVersion === null) {
+                $consentVersion = 'unknown';
+            }
+        }
         $api = rtrim((string) $settings->get('api_url'), '/');
         $listUuid = trim((string) $settings->get('list_uuid'));
         if ($api === '' || $listUuid === '') {
@@ -61,10 +72,13 @@ class Subscriber
             }
         }
 
+        // consent: true - Listmonk v7 требует явное согласие на рассылку
+        // (сама строка согласия и ссылка на политику - в форме).
         $payload = json_encode([
             'email' => $email,
             'name' => self::nameFromEmail($email),
             'list_uuids' => [$listUuid],
+            'consent' => true,
         ], JSON_UNESCAPED_UNICODE);
 
         $context = stream_context_create([
@@ -86,7 +100,7 @@ class Subscriber
         }
 
         if ($code >= 200 && $code < 300) {
-            self::log($db, $email, $ipHash, 'ok', '');
+            self::log($db, $email, $ipHash, 'ok', '', $consentVersion);
             self::json(['ok' => true, 'text' => (string) $settings->get('success_text')]);
         }
 
@@ -96,7 +110,7 @@ class Subscriber
         if ($message === '' || mb_strlen($message) > 200) {
             $message = 'Не удалось подписаться. Попробуйте чуть позже.';
         }
-        self::log($db, $email, $ipHash, 'error', $code . ' ' . $message);
+        self::log($db, $email, $ipHash, 'error', $code . ' ' . $message, $consentVersion);
         error_log('subscribe: listmonk ответил ' . $code . ' ' . (string) $body);
         self::json(['ok' => false, 'error' => $message], 502);
     }
@@ -110,15 +124,15 @@ class Subscriber
         }
     }
 
-    private static function log($db, string $email, string $ipHash, string $status, string $error): void
+    private static function log($db, string $email, string $ipHash, string $status, string $error, string $consentVersion = 'unknown'): void
     {
         if (!$db) {
             return;
         }
         try {
             $db->query(
-                'INSERT INTO plugin_subscribe_log (email, ip_hash, status, error) VALUES (?, ?, ?, ?)',
-                [$email, $ipHash, $status, mb_substr($error, 0, 300)]
+                'INSERT INTO plugin_subscribe_log (email, ip_hash, status, error, consent_version, consent_at) VALUES (?, ?, ?, ?, ?, ?)',
+                [$email, $ipHash, $status, mb_substr($error, 0, 300), $consentVersion, date('Y-m-d H:i:s')]
             );
         } catch (\Throwable $e) {
             // журнал - не критичная часть

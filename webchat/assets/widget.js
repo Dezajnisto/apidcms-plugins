@@ -20,6 +20,9 @@
   var KEY_TOKEN = 'apidcms_chat_token';
   var KEY_CONFIG = 'apidcms_chat_config';
   var KEY_SEEN = 'apidcms_chat_seen';
+  var KEY_CONSENT = 'apidcms_chat_consent';
+  var DEFAULT_CONSENT_URL = '/consent';
+  var DEFAULT_CONSENT_VERSION = '2026-12-14';
   var POLL_MS = 3000;
   var MAX_LEN = 2000;
 
@@ -31,7 +34,8 @@
     config: null,
     polling: false,
     sending: false,
-    loading: false
+    loading: false,
+    consentGranted: false
   };
 
   function store(key, value) {
@@ -93,8 +97,17 @@
       '<div class="wc-head-text"><div class="wc-title"></div><div class="wc-status"></div></div>' +
       '<button type="button" class="wc-close" aria-label="Закрыть">&times;</button>' +
     '</div>' +
-    '<div class="wc-body"></div>' +
-    '<form class="wc-form">' +
+    '<div class="wc-body" hidden></div>' +
+    '<div class="wc-consent" hidden>' +
+      '<label class="wc-consent-label">' +
+        '<input type="checkbox" class="wc-consent-box">' +
+        '<span class="wc-consent-text">Я даю согласие на обработку моих персональных данных на условиях ' +
+          '<a class="wc-consent-link" href="/consent" target="_blank" rel="noopener">Согласия на обработку персональных данных</a> ' +
+          '<span class="wc-consent-ver">(редакция ' + DEFAULT_CONSENT_VERSION + ')</span></span>' +
+      '</label>' +
+      '<button type="button" class="wc-consent-btn" disabled>Начать чат</button>' +
+    '</div>' +
+    '<form class="wc-form" hidden>' +
       '<textarea class="wc-input" rows="1" maxlength="' + MAX_LEN + '" placeholder="Напишите сообщение…"></textarea>' +
       '<button type="submit" class="wc-send" aria-label="Отправить">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>' +
@@ -110,7 +123,12 @@
     body: panel.querySelector('.wc-body'),
     form: panel.querySelector('.wc-form'),
     input: panel.querySelector('.wc-input'),
-    close: panel.querySelector('.wc-close')
+    close: panel.querySelector('.wc-close'),
+    consent: panel.querySelector('.wc-consent'),
+    consentBox: panel.querySelector('.wc-consent-box'),
+    consentBtn: panel.querySelector('.wc-consent-btn'),
+    consentLink: panel.querySelector('.wc-consent-link'),
+    consentVer: panel.querySelector('.wc-consent-ver')
   };
 
   function mount() {
@@ -202,6 +220,40 @@
     } else {
       host.classList.remove('wc-left');
     }
+    if (els.consentLink) {
+      els.consentLink.setAttribute('href', config.consent_url || DEFAULT_CONSENT_URL);
+    }
+    if (els.consentVer) {
+      els.consentVer.textContent = '(редакция ' + (config.consent_version || DEFAULT_CONSENT_VERSION) + ')';
+    }
+  }
+
+  function consentVersion() {
+    return (state.config && state.config.consent_version) || DEFAULT_CONSENT_VERSION;
+  }
+
+  function consentUrl() {
+    return (state.config && state.config.consent_url) || DEFAULT_CONSENT_URL;
+  }
+
+  function consentRequired() {
+    return !!(state.config && state.config.require_consent);
+  }
+
+  function isConsentValid() {
+    var saved = loadJson(KEY_CONSENT);
+    return !!(saved && saved.version === consentVersion());
+  }
+
+  function showConsentGate() {
+    state.consentGranted = false;
+    els.consent.hidden = false;
+    els.body.hidden = true;
+    els.form.hidden = true;
+    els.consentBox.checked = false;
+    els.consentBtn.disabled = true;
+    els.consentLink.setAttribute('href', consentUrl());
+    els.consentVer.textContent = '(редакция ' + consentVersion() + ')';
   }
 
   function refreshConfig() {
@@ -218,10 +270,12 @@
     if (state.token) {
       return Promise.resolve(state.token);
     }
-    return apiPost('start', {
-      page: location.href,
-      ref: document.referrer || ''
-    }).then(function (res) {
+    var payload = { page: location.href, ref: document.referrer || '' };
+    if (state.consentGranted) {
+      payload.consent = true;
+      payload.consent_version = consentVersion();
+    }
+    return apiPost('start', payload).then(function (res) {
       if (!res.ok || !res.token) {
         throw new Error(res.error || 'не удалось начать чат');
       }
@@ -234,6 +288,7 @@
 
   function send(text) {
     if (state.sending || !text) { return; }
+    if (consentRequired() && !state.consentGranted) { showConsentGate(); return; }
     state.sending = true;
     var btn = els.form.querySelector('.wc-send');
     if (btn) { btn.disabled = true; }
@@ -307,6 +362,40 @@
     badge.hidden = true;
   }
 
+  function startChatView() {
+    refreshConfig();
+    if (state.token) {
+      state.loading = true;
+      poll(0).then(function () { state.loading = false; });
+    } else {
+      ensureThread()
+        .then(function () { return poll(0); })
+        .catch(function (err) {
+          if (/соглас/i.test(err.message || '')) {
+            drop(KEY_CONSENT);
+            showConsentGate();
+            return;
+          }
+          addNotice(err.message || 'Чат недоступен.');
+        });
+    }
+    startPolling();
+    els.input.focus();
+  }
+
+  function openWithConfig() {
+    if (!state.token) { state.token = load(KEY_TOKEN); }
+    if (consentRequired() && !isConsentValid()) {
+      showConsentGate();
+      return;
+    }
+    state.consentGranted = isConsentValid();
+    els.consent.hidden = true;
+    els.body.hidden = false;
+    els.form.hidden = false;
+    startChatView();
+  }
+
   function open() {
     if (state.open) { return; }
     state.open = true;
@@ -319,23 +408,8 @@
     addNotice((state.config && state.config.greeting) || '');
     els.body.scrollTop = 0;
 
-    if (!state.token) { state.token = load(KEY_TOKEN); }
-
-    refreshConfig();
-
-    if (state.token) {
-      state.loading = true;
-      poll(0).then(function () { state.loading = false; });
-    } else {
-      ensureThread()
-        .then(function () { return poll(0); })
-        .catch(function (err) {
-          addNotice(err.message || 'Чат недоступен.');
-        });
-    }
-
-    startPolling();
-    els.input.focus();
+    // Config tells whether consent is required; wait for it when it is not cached.
+    refreshConfig().then(openWithConfig);
   }
 
   function close() {
@@ -345,6 +419,23 @@
   }
 
   // ------------------------------------------------------------------ события
+
+  els.consentBox.addEventListener('change', function () {
+    els.consentBtn.disabled = !els.consentBox.checked;
+  });
+  els.consentBtn.addEventListener('click', function () {
+    if (!els.consentBox.checked) { return; }
+    store(KEY_CONSENT, JSON.stringify({
+      version: consentVersion(),
+      url: consentUrl(),
+      at: new Date().toISOString()
+    }));
+    state.consentGranted = true;
+    els.consent.hidden = true;
+    els.body.hidden = false;
+    els.form.hidden = false;
+    startChatView();
+  });
 
   bubble.addEventListener('click', function () {
     if (state.open) { close(); } else { open(); }
@@ -389,17 +480,19 @@
   // Токен уже есть → узнать, не ответил ли оператор, пока посетитель
   // ходил по другим страницам. Один запрос на загрузку страницы.
   state.token = load(KEY_TOKEN);
-  if (state.token) {
-    var seenId = parseInt(load(KEY_SEEN) || '0', 10) || 0;
-    api('poll?token=' + encodeURIComponent(state.token) + '&after=' + seenId)
-      .then(function (res) {
-        if (!res || !res.ok) {
-          if (res && res.expired) { state.token = null; drop(KEY_TOKEN); }
-          return;
-        }
-        var count = (res.messages || []).filter(function (m) { return m.direction === 'out'; }).length;
-        if (count > 0) { showBadge(count); }
-      })
-      .catch(function () { /* молча */ });
-  }
+  refreshConfig().then(function () {
+    if (state.token && (!consentRequired() || isConsentValid())) {
+      var seenId = parseInt(load(KEY_SEEN) || '0', 10) || 0;
+      api('poll?token=' + encodeURIComponent(state.token) + '&after=' + seenId)
+        .then(function (res) {
+          if (!res || !res.ok) {
+            if (res && res.expired) { state.token = null; drop(KEY_TOKEN); }
+            return;
+          }
+          var count = (res.messages || []).filter(function (m) { return m.direction === 'out'; }).length;
+          if (count > 0) { showBadge(count); }
+        })
+        .catch(function () { /* молча */ });
+    }
+  });
 })();

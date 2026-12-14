@@ -56,6 +56,21 @@ $pm->addAction('db.migrate', function ($db) use ($pluginDir) {
         }
     }
 
+    // Согласие на обработку ПДн (152-ФЗ, ст. 9 в ред. 156-ФЗ): колонки
+    // добавляются и в уже существующие базы, миграция идемпотентна.
+    try {
+        $cols = $db->query("PRAGMA table_info(plugin_webchat_threads)")->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        $names = array_column($cols, 'name');
+        if (!in_array('consent_version', $names, true)) {
+            $db->exec("ALTER TABLE plugin_webchat_threads ADD COLUMN consent_version TEXT NOT NULL DEFAULT ''");
+        }
+        if (!in_array('consented_at', $names, true)) {
+            $db->exec("ALTER TABLE plugin_webchat_threads ADD COLUMN consented_at DATETIME DEFAULT NULL");
+        }
+    } catch (\Throwable $e) {
+        error_log('webchat: миграция согласия не применилась — ' . $e->getMessage());
+    }
+
     // Секрет вебхука нужен до первого события: иначе админ не сможет
     // подписать вебхук кнопкой «Проверить подключение».
     try {

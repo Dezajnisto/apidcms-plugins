@@ -43,6 +43,26 @@
                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
+        {% if require_terms %}
+        <div>
+            <label class="flex items-start gap-2 text-sm text-gray-700">
+                <input type="checkbox" name="terms" value="1" required class="mt-1">
+                <span>Принимаю условия <a href="/agreement" target="_blank" rel="noopener" class="text-blue-600 hover:underline">пользовательского соглашения</a></span>
+            </label>
+        </div>
+        {% endif %}
+        {% if require_consent %}
+        <div>
+            <label class="flex items-start gap-2 text-sm text-gray-700">
+                <input type="checkbox" name="pd_consent" value="1" required class="mt-1">
+                <span>Я даю согласие на обработку моих персональных данных на условиях
+                    <a href="{{ consent_url|default('/consent') }}" target="_blank" rel="noopener" class="text-blue-600 hover:underline">Согласия на обработку персональных данных</a>
+                    (редакция {{ consent_version|default('2026-12-14') }})</span>
+            </label>
+            <input type="hidden" name="consent_version" value="{{ consent_version|default('2026-12-14') }}">
+        </div>
+        {% endif %}
+
         <button type="submit" class="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition">
             Зарегистрироваться
         </button>

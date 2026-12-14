@@ -45,8 +45,16 @@
              required autocomplete="email" aria-label="{{ placeholder }}">
       <button class="sub-btn" type="submit">{{ button }}</button>
     </form>
-    <p class="sub-note">{{ consent_note }}
-      <a href="{{ privacy_url }}" target="_blank" rel="noopener">{{ privacy_label }}</a></p>
+    {% if require_consent == '1' %}
+    <label class="sub-consent" style="position:relative;display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--muted,#b9b9c4);cursor:pointer">
+      <input type="checkbox" name="sub_consent" required style="margin-top:3px;width:16px;height:16px;flex:0 0 auto;accent-color:var(--accent,#d4a556)">
+      <span>Я даю согласие на получение рекламных и информационных сообщений и обработку моих персональных данных на условиях
+        <a href="{{ consent_url|default('/consent-marketing') }}" target="_blank" rel="noopener">{{ consent_label|default('Согласия на получение рекламных и информационных сообщений') }}</a>
+        (редакция {{ consent_version|default('2026-12-14') }}) <span style="color:#fca5a5">*</span></span>
+    </label>
+    <input type="hidden" name="consent_version" value="{{ consent_version|default('2026-12-14') }}">
+    {% endif %}
+    <p class="sub-note">Обработка данных описана в <a href="{{ privacy_url }}" target="_blank" rel="noopener">{{ privacy_label }}</a>.</p>
     <p class="sub-msg" role="status" aria-live="polite"></p>
   </div>
 </section>
@@ -60,6 +68,8 @@
     var btn = root.querySelector('.sub-btn');
     var emailInput = form.querySelector('input[name=email]');
     var hpInput = form.querySelector('input[name=website]');
+    var consentInput = form.querySelector('input[name=sub_consent]');
+    var versionInput = form.querySelector('input[name=consent_version]');
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       msg.className = 'sub-msg';
@@ -70,11 +80,21 @@
         msg.textContent = 'Укажите email';
         return;
       }
+      if (consentInput && !consentInput.checked) {
+        msg.classList.add('is-err');
+        msg.textContent = 'Нужно согласие на получение писем';
+        return;
+      }
       btn.disabled = true;
+      var payload = { email: email, website: hpInput ? hpInput.value : '' };
+      if (consentInput) {
+        payload.consent = true;
+        payload.consent_version = versionInput ? versionInput.value : '2026-12-14';
+      }
       fetch('/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email, website: hpInput ? hpInput.value : '' })
+        body: JSON.stringify(payload)
       })
         .then(function (r) {
           return r.json().catch(function () {

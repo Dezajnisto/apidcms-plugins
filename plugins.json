@@ -4,7 +4,7 @@
   "plugins": [
     {
       "name": "account",
-      "version": "1.2.0",
+      "version": "1.4.0",
       "title": {
         "ru": "Account — Личный кабинет",
         "en": "Account — User Profile"
@@ -165,7 +165,7 @@
     },
     {
       "name": "webchat",
-      "version": "1.1.5",
+      "version": "1.3.0",
       "title": "WebChat (чат с ответами из MAX или Telegram)",
       "description": "Чат-виджет на сайте: посетитель пишет в окно, владелец отвечает из MAX или Telegram. История хранится в базе сайта.",
       "icon": "💬",
@@ -183,7 +183,7 @@
     },
     {
       "name": "community",
-      "version": "2.0.1",
+      "version": "2.2.0",
       "title": "Community (форум, комментарии, сообщества)",
       "description": "Форум, комментарии к страницам и сообщества с участниками и заявками на одном наборе таблиц: тема привязывается к странице или к записи каталога и работает как комментарии.",
       "icon": "🗣",
@@ -233,7 +233,7 @@
     },
     {
       "name": "subscribe",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "title": {
         "ru": "Subscribe — подписка на рассылку",
         "en": "Subscribe — Newsletter Signup"

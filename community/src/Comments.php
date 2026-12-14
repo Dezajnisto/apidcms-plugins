@@ -183,6 +183,11 @@ class Comments
             'flash' => Flash::take(),
             'uploads' => $this->settings->bool('uploads_enabled', true),
             'upload_max' => $this->settings->int('upload_max_mb', 5),
+            'require_consent' => $this->settings->bool('require_consent', false),
+            'require_publish_consent' => $this->settings->bool('require_publish_consent', false),
+            'consent_url' => (string) $this->settings->get('consent_url', '/consent'),
+            'consent_publication_url' => (string) $this->settings->get('consent_publication_url', '/consent-publication'),
+            'consent_version' => (string) $this->settings->get('consent_version', '2026-12-14'),
             'return_to' => (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH),
         ]);
 
@@ -211,6 +216,13 @@ class Comments
         $deny = $this->guard->denyReason($channel);
         if ($deny !== '') {
             $this->back($returnTo, 'error', $deny);
+        }
+
+        if ($this->settings->bool('require_consent', false) && empty($_POST['pd_consent'])) {
+            $this->back($returnTo, 'error', 'Поставьте галочку согласия на обработку персональных данных.');
+        }
+        if ($this->settings->bool('require_publish_consent', false) && empty($_POST['publish_consent'])) {
+            $this->back($returnTo, 'error', 'Поставьте галочку согласия на публикацию имени и текста сообщения.');
         }
 
         $content = trim((string) ($_POST['content'] ?? ''));
@@ -265,12 +277,31 @@ class Comments
             'ip_hash' => $antispam->ipHash(),
         ]);
 
+        if (!empty($_POST['pd_consent']) || !empty($_POST['publish_consent'])) {
+            $ver = (string) ($_POST['consent_version'] ?? $this->settings->get('consent_version', '2026-12-14'));
+            self::logConsent('comment', $postId, $ver);
+        }
+
         if ($verdict['status'] === 'published') {
             (new Notify($this->store))->aboutReply((int) $topic['id'], $postId, $user);
             $this->back($returnTo, 'ok', 'Спасибо! Комментарий опубликован.');
         }
 
         $this->back($returnTo, 'ok', 'Спасибо! Комментарий появится после проверки.');
+    }
+
+    private static function logConsent(string $action, int $id, string $version): void
+    {
+        $version = preg_replace('/[^a-zA-Z0-9._-]/', '', $version) ?: 'unknown';
+        $base = defined('STORAGE_PATH') ? STORAGE_PATH : dirname(__DIR__, 3) . '/storage';
+        $dir = $base . '/logs';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $line = date('Y-m-d H:i:s') . ' | ' . ($_SERVER['REMOTE_ADDR'] ?? '-') . ' | community_' . $action
+            . ' | id=' . $id . ' | form=' . $action . ' | consent_version=' . $version . ' | '
+            . substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? '-'), 0, 100) . PHP_EOL;
+        @file_put_contents($dir . '/pd_consent.log', $line, FILE_APPEND | LOCK_EX);
     }
 
     private function back(string $to, string $type, string $text): void

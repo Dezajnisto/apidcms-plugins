@@ -57,6 +57,15 @@ try {
         if (!$exists) {
             $pm->doAction('db.migrate', $db);
         }
+        // Согласие на рассылку (152-ФЗ): поля могли отсутствовать в старой базе.
+        $cols = $db->query("PRAGMA table_info(plugin_subscribe_log)")->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        $names = array_column($cols, 'name');
+        if (!in_array('consent_version', $names, true)) {
+            $db->exec("ALTER TABLE plugin_subscribe_log ADD COLUMN consent_version TEXT NOT NULL DEFAULT ''");
+        }
+        if (!in_array('consent_at', $names, true)) {
+            $db->exec("ALTER TABLE plugin_subscribe_log ADD COLUMN consent_at DATETIME DEFAULT NULL");
+        }
     }
 } catch (\Throwable $e) {
     error_log('subscribe: инициализация не удалась - ' . $e->getMessage());
@@ -93,7 +102,9 @@ $pm->addAction('twig.init', function ($frontController, $twig) use ($pluginDir) 
         }
 
         $twig->addFunction(new \Twig\TwigFunction('subscribe_form', function () use ($twig) {
-            $settings = (new \Plugins\Subscribe\Settings())->all();
+            $sObj = new \Plugins\Subscribe\Settings();
+            $settings = $sObj->all();
+            $settings['require_consent'] = $sObj->bool('require_consent', false) ? '1' : '0';
 
             // Пока не заданы адрес API и список - блок не показываем:
             // форма, которая заведомо не работает, хуже её отсутствия.
@@ -111,6 +122,9 @@ $pm->addAction('twig.init', function ($frontController, $twig) use ($pluginDir) 
                 'consent_note' => 'Нажимая кнопку, вы соглашаетесь с',
                 'privacy_label' => 'политикой конфиденциальности',
                 'privacy_url' => '/privacy',
+                'consent_url' => '/consent-marketing',
+                'consent_label' => 'Согласия на получение рекламных и информационных сообщений',
+                'consent_version' => '2026-12-14',
             ], $settings);
 
             try {

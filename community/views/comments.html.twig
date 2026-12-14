@@ -69,6 +69,27 @@
                 <textarea class="wcc-textarea" name="content" rows="4" required
                           placeholder="Ваш комментарий. Можно картинку и markdown."></textarea>
 
+                {% if require_consent or require_publish_consent %}
+                <div class="wcc-consent" style="margin:10px 0;font-size:13px;line-height:1.45">
+                    {% if require_consent %}
+                    <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+                        <input type="checkbox" name="pd_consent" value="1" required style="margin-top:3px">
+                        <span>Я даю согласие на обработку моих персональных данных на условиях
+                            <a href="{{ consent_url|default('/consent') }}" target="_blank" rel="noopener">Согласия на обработку персональных данных</a>
+                            (редакция {{ consent_version|default('2026-12-14') }})</span>
+                    </label>
+                    {% endif %}
+                    {% if require_publish_consent %}
+                    <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:6px">
+                        <input type="checkbox" name="publish_consent" value="1" required style="margin-top:3px">
+                        <span>Я согласен на публикацию указанного мною имени (ника) и текста сообщения в открытом доступе на сайте на условиях
+                            <a href="{{ consent_publication_url|default('/consent-publication') }}" target="_blank" rel="noopener">Согласия на распространение персональных данных</a></span>
+                    </label>
+                    {% endif %}
+                    <input type="hidden" name="consent_version" value="{{ consent_version|default('2026-12-14') }}">
+                </div>
+                {% endif %}
+
                 <div class="wcc-form__foot">
                     <div class="wcc-form__tools">
                         {% if uploads %}

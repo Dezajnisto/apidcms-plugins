@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS plugin_webchat_threads (
     ip_hash TEXT NOT NULL DEFAULT '',
     visitor_name TEXT NOT NULL DEFAULT '',
     visitor_contact TEXT NOT NULL DEFAULT '',
+    consent_version TEXT NOT NULL DEFAULT '',
+    consented_at DATETIME DEFAULT NULL,
     status TEXT NOT NULL DEFAULT 'open',
     unread_admin INTEGER NOT NULL DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,

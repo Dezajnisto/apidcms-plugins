@@ -127,8 +127,8 @@ class Chat
 
         $this->db->query(
             "INSERT INTO plugin_webchat_threads
-                (token, channel, site, page_url, referrer, user_agent, ip_hash, visitor_name, visitor_contact, status, unread_admin, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 0, ?, ?)",
+                (token, channel, site, page_url, referrer, user_agent, ip_hash, visitor_name, visitor_contact, consent_version, consented_at, status, unread_admin, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 0, ?, ?)",
             [
                 $token,
                 (string) ($data['channel'] ?? $this->settings->channel()),
@@ -139,6 +139,8 @@ class Chat
                 (string) ($data['ip_hash'] ?? ''),
                 mb_substr((string) ($data['visitor_name'] ?? ''), 0, 120),
                 mb_substr((string) ($data['visitor_contact'] ?? ''), 0, 190),
+                mb_substr((string) ($data['consent_version'] ?? ''), 0, 64),
+                $data['consented_at'] ?? null,
                 $now,
                 $now,
             ]

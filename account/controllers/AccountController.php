@@ -88,6 +88,8 @@ class Controller
         $error = null;
         $returnTo = self::safeReturn($_REQUEST['return'] ?? '');
         $formData = ['email' => '', 'name' => '', 'phone' => ''];
+        $requireTerms = self::pluginSettingBool('require_terms', false);
+        $requireConsent = self::pluginSettingBool('require_consent', false);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $formData['email'] = trim($_POST['email'] ?? '');
@@ -105,6 +107,10 @@ class Controller
                 $error = 'Пароль должен быть не менее 6 символов';
             } elseif ($password !== $password2) {
                 $error = 'Пароли не совпадают';
+            } elseif ($requireTerms && empty($_POST['terms'])) {
+                $error = 'Подтвердите принятие условий оферты и пользовательского соглашения';
+            } elseif ($requireConsent && empty($_POST['pd_consent'])) {
+                $error = 'Необходимо согласие на обработку персональных данных';
             } else {
                 $db = self::getDb($fc);
 
@@ -126,6 +132,13 @@ class Controller
                         'phone' => $formData['phone'],
                         'status' => $needConfirm ? 'pending' : 'active'
                     ]);
+
+                    if (!empty($_POST['pd_consent'])) {
+                        $consentVersion = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) ($_POST['consent_version'] ?? '')) ?: 'unknown';
+                        $logDir = (defined('STORAGE_PATH') ? STORAGE_PATH : dirname(__DIR__, 3) . '/storage') . '/logs';
+                        if (!is_dir($logDir)) { @mkdir($logDir, 0755, true); }
+                        @file_put_contents($logDir . '/pd_consent.log', date('Y-m-d H:i:s') . ' | ' . ($_SERVER['REMOTE_ADDR'] ?? '-') . ' | plugin_account_users | id=' . $userId . ' | form=register | consent_version=' . $consentVersion . ' | ' . substr(($_SERVER['HTTP_USER_AGENT'] ?? '-'), 0, 100) . PHP_EOL, FILE_APPEND | LOCK_EX);
+                    }
 
                     $user = $db->query("SELECT * FROM plugin_account_users WHERE id = ?", [$userId])->fetch();
 
@@ -164,7 +177,11 @@ class Controller
             'title' => 'Регистрация',
             'error' => $error,
             'form_data' => $formData,
-            'return_url' => $returnTo
+            'return_url' => $returnTo,
+            'require_terms' => $requireTerms,
+            'require_consent' => $requireConsent,
+            'consent_url' => self::pluginSetting('consent_url', '/consent'),
+            'consent_version' => self::pluginSetting('consent_version', '2026-12-14')
         ]);
     }
 
@@ -788,4 +805,34 @@ class Controller
         return round($ttl / 3600) . ' ч.';
     }
 
+
+    /**
+     * Значение настройки плагина из plugin_settings (без зависимости от manifest).
+     */
+    private static function pluginSetting(string $key, string $default = ''): string
+    {
+        try {
+            $db = \Core\PluginManager::getInstance()->getDatabase();
+            if (!$db) {
+                return $default;
+            }
+            $row = $db->query(
+                "SELECT setting_value FROM plugin_settings WHERE plugin = 'account' AND setting_key = ? LIMIT 1",
+                [$key]
+            )->fetch();
+            if (!$row) {
+                return $default;
+            }
+            $value = (string) ($row['setting_value'] ?? '');
+            return $value === '' ? $default : $value;
+        } catch (\Throwable $e) {
+            return $default;
+        }
+    }
+
+    private static function pluginSettingBool(string $key, bool $default = false): bool
+    {
+        $value = strtolower(trim(self::pluginSetting($key, $default ? '1' : '0')));
+        return in_array($value, ['1', 'true', 'yes', 'on'], true);
+    }
 }

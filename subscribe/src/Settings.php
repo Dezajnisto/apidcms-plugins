@@ -46,6 +46,15 @@ class Settings
         return ($value === null || $value === '') ? $default : $value;
     }
 
+    public function bool(string $key, bool $default = false): bool
+    {
+        $value = $this->get($key, null);
+        if ($value === null) {
+            return $default;
+        }
+        return !in_array($value, ['', '0', 'false', false], true);
+    }
+
     /** Все настройки разом - для шаблона формы. */
     public function all(): array
     {

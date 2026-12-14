@@ -428,6 +428,14 @@
     max-width: 900px;
 }
 
+/* Блок в конце <main>, когда шаблон темы не печатает content статьи
+   (карточка каталога, товар, рейтинг): без нижнего отступа форма
+   прилипает к подвалу. Внутри статьи отступ даёт сама статья, поэтому
+   правило — только для прямого ребёнка main. */
+main > .wcc-comments {
+    margin-bottom: 56px;
+}
+
 .wcc-comments__head {
     display: flex;
     align-items: baseline;
@@ -545,6 +553,7 @@
 /* --- мобильные ----------------------------------------------------------- */
 
 @media (max-width: 640px) {
+    main > .wcc-comments { margin-bottom: 36px; }
     .wcc { margin: 24px auto 40px; padding: 0 14px; }
     .wcc-title { font-size: 1.4rem; }
     .wcc-channel { flex-direction: column; align-items: flex-start; gap: 8px; }

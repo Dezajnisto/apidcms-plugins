@@ -1,6 +1,6 @@
 {
   "name": "community",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Форум, комментарии к страницам и сообщества на одном наборе таблиц",
   "enabled": false,
   "dependencies": [],

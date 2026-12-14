@@ -1,0 +1,79 @@
+{
+  "name": "subscribe",
+  "version": "0.1.0",
+  "description": "Форма подписки на рассылку: блок на страницах сайта отправляет email в Listmonk (двойное подтверждение)",
+  "enabled": true,
+  "dependencies": [],
+  "tables": [
+    "plugin_subscribe_log"
+  ],
+  "settings": [
+    {
+      "key": "api_url",
+      "type": "text",
+      "value": "",
+      "label": "Адрес API Listmonk",
+      "description": "Корень API без слэша на конце, например https://send.example.com"
+    },
+    {
+      "key": "list_uuid",
+      "type": "text",
+      "value": "",
+      "label": "UUID списка подписчиков",
+      "description": "Список в Listmonk, куда попадают подписчики. UUID виден в настройках списка"
+    },
+    {
+      "key": "title",
+      "type": "text",
+      "value": "Письма с гидом",
+      "label": "Заголовок блока",
+      "description": "Крупная строка над формой"
+    },
+    {
+      "key": "text",
+      "type": "textarea",
+      "value": "Раз в две недели присылаем новые статьи гида - без спама, отписаться можно в один клик.",
+      "label": "Текст под заголовком",
+      "description": "Одно-два предложения: что и как часто будет приходить"
+    },
+    {
+      "key": "button",
+      "type": "text",
+      "value": "Подписаться",
+      "label": "Надпись на кнопке"
+    },
+    {
+      "key": "placeholder",
+      "type": "text",
+      "value": "Ваш email",
+      "label": "Подсказка в поле email"
+    },
+    {
+      "key": "success_text",
+      "type": "text",
+      "value": "Готово! Проверьте почту и подтвердите подписку.",
+      "label": "Текст после успешной подписки",
+      "description": "Показывается вместо формы, когда Listmonk принял адрес"
+    },
+    {
+      "key": "consent_note",
+      "type": "text",
+      "value": "Нажимая кнопку, вы соглашаетесь с",
+      "label": "Строка согласия",
+      "description": "Начало фразы перед ссылкой на политику конфиденциальности"
+    },
+    {
+      "key": "privacy_label",
+      "type": "text",
+      "value": "политикой конфиденциальности",
+      "label": "Текст ссылки на политику"
+    },
+    {
+      "key": "privacy_url",
+      "type": "text",
+      "value": "/privacy",
+      "label": "Ссылка на политику конфиденциальности",
+      "description": "Путь от корня сайта или полный адрес"
+    }
+  ]
+}

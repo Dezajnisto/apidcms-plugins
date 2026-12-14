@@ -1,0 +1,103 @@
+{# Блок подписки: разметка, стили и скрипт одним файлом.
+   Тема подключает его одной строкой: {{ subscribe_form() }}.
+   Цвета берутся из переменных темы, с запасными значениями - блок
+   одинаково читаем на тёмных и светлых темах. #}
+<style>
+  .sub-block{max-width:760px;margin:34px auto 0;}
+  .sub-card{position:relative;display:flex;flex-direction:column;gap:12px;
+    padding:26px 26px 20px;border-radius:18px;overflow:hidden;
+    background:var(--surface-glass,rgba(255,255,255,.05));
+    border:1px solid var(--border-glass,rgba(255,255,255,.12));}
+  .sub-card::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 100% at 0% 0%,rgba(212,165,86,.12),rgba(0,0,0,0) 60%);}
+  .sub-icon{position:relative;font-size:26px;line-height:1;}
+  .sub-card h2{position:relative;font-family:var(--font-display,inherit);font-size:22px;
+    font-weight:800;letter-spacing:-.01em;margin:0;color:var(--fg,#fff);}
+  .sub-text{position:relative;margin:0;font-size:15px;line-height:1.55;color:var(--muted,#b9b9c4);}
+  .sub-form{position:relative;display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;}
+  .sub-input{flex:1 1 240px;min-width:0;padding:13px 16px;border-radius:12px;font-size:16px;
+    background:rgba(10,10,14,.6);border:1px solid var(--border-glass,rgba(255,255,255,.14));
+    color:var(--fg,#fff);outline:none;transition:border-color .18s;}
+  .sub-input:focus{border-color:var(--accent,#d4a556);}
+  .sub-input::placeholder{color:var(--muted,#8a8a96);}
+  .sub-btn{flex:0 0 auto;padding:13px 22px;border-radius:12px;border:0;cursor:pointer;
+    font-size:16px;font-weight:700;color:#141210;background:var(--accent,#d4a556);
+    transition:filter .18s;}
+  .sub-btn:hover{filter:brightness(1.06);}
+  .sub-btn:disabled{opacity:.6;cursor:default;}
+  .sub-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;
+    opacity:0;pointer-events:none;}
+  .sub-note{position:relative;margin:0;font-size:12px;line-height:1.45;color:var(--muted,#8a8a96);}
+  .sub-note a{color:var(--accent,#d4a556);}
+  .sub-msg{position:relative;margin:0;font-size:14px;line-height:1.45;min-height:20px;}
+  .sub-msg.is-ok{color:#86efac;}
+  .sub-msg.is-err{color:#fca5a5;}
+  @media (max-width:520px){.sub-card{padding:20px 18px 16px;}.sub-btn{width:100%;}}
+</style>
+<section class="sub-block" data-subscribe>
+  <div class="sub-card">
+    <div class="sub-icon" aria-hidden="true">✉️</div>
+    <h2>{{ title }}</h2>
+    {% if text %}<p class="sub-text">{{ text }}</p>{% endif %}
+    <form class="sub-form" method="post" action="/subscribe" novalidate>
+      <input class="sub-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input class="sub-input" type="email" name="email" placeholder="{{ placeholder }}"
+             required autocomplete="email" aria-label="{{ placeholder }}">
+      <button class="sub-btn" type="submit">{{ button }}</button>
+    </form>
+    <p class="sub-note">{{ consent_note }}
+      <a href="{{ privacy_url }}" target="_blank" rel="noopener">{{ privacy_label }}</a></p>
+    <p class="sub-msg" role="status" aria-live="polite"></p>
+  </div>
+</section>
+<script>
+(function () {
+  document.querySelectorAll('[data-subscribe]').forEach(function (root) {
+    if (root.dataset.ready) { return; }
+    root.dataset.ready = '1';
+    var form = root.querySelector('.sub-form');
+    var msg = root.querySelector('.sub-msg');
+    var btn = root.querySelector('.sub-btn');
+    var emailInput = form.querySelector('input[name=email]');
+    var hpInput = form.querySelector('input[name=website]');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      msg.className = 'sub-msg';
+      msg.textContent = '';
+      var email = (emailInput.value || '').trim();
+      if (!email) {
+        msg.classList.add('is-err');
+        msg.textContent = 'Укажите email';
+        return;
+      }
+      btn.disabled = true;
+      fetch('/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, website: hpInput ? hpInput.value : '' })
+      })
+        .then(function (r) {
+          return r.json().catch(function () {
+            return { ok: false, error: 'Сервер вернул странный ответ' };
+          });
+        })
+        .then(function (d) {
+          if (d && d.ok) {
+            msg.classList.add('is-ok');
+            msg.textContent = d.text || 'Готово! Проверьте почту и подтвердите подписку.';
+            form.style.display = 'none';
+          } else {
+            msg.classList.add('is-err');
+            msg.textContent = (d && d.error) || 'Не удалось подписаться. Попробуйте позже.';
+            btn.disabled = false;
+          }
+        })
+        .catch(function () {
+          msg.classList.add('is-err');
+          msg.textContent = 'Нет связи с сервером. Попробуйте позже.';
+          btn.disabled = false;
+        });
+    });
+  });
+})();
+</script>

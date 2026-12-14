@@ -75,15 +75,30 @@ class Inventory
         // Таблицы блоков (landing, about, price, faq, reviews, form) — это
         // контент одной страницы: у них нет своих URL, и без фильтра плагин
         // выдумывал адреса вроде /glavnaya/35, которые отдают 404.
+        //
+        // Одна таблица — один раздел, который владеет адресами записей.
+        // У раздела могут быть страницы-подразделы на той же таблице
+        // (/katalog и /katalog/tovary с фильтром): адресов записей они не
+        // создают, а без этой проверки в отчёте и в карте сайта появлялась
+        // копия каждой записи (/katalog/tovary/<slug>), и все — 404.
         $tables = $this->db->getTables();
+        $seenTables = [];
         foreach ($this->navItems() as $nav) {
             if ((string) ($nav['page_type'] ?? '') !== 'dynamic') {
+                continue;
+            }
+            // вложенный адрес раздела (/gid/svadba) — подраздел-выборка
+            if (strpos(trim((string) ($nav['url'] ?? ''), '/'), '/') !== false) {
                 continue;
             }
             $table = trim((string) ($nav['source_table'] ?? ''));
             if ($table === '' || !in_array($table, $tables, true)) {
                 continue;
             }
+            if (isset($seenTables[$table])) {
+                continue;
+            }
+            $seenTables[$table] = true;
             foreach ($this->records($table, $nav, $withContent) as $doc) {
                 $docs[] = $doc;
             }
@@ -198,6 +213,27 @@ class Inventory
                 $page = null;
             }
             return $page ? $this->pageDoc($page, null) : null;
+        }
+
+        // Адрес раздела может быть вложенным (/gid/svadba): тогда весь путь —
+        // это сам раздел, а не «раздел + слаг записи». Совпадение по полному
+        // пути проверяем раньше, чем разбор на два сегмента: иначе для
+        // /gid/svadba искалась бы запись со слагом «svadba», документ терялся
+        // и страница оставалась без canonical и description.
+        $full = ltrim($path, '/');
+        if ($full !== '') {
+            foreach ($this->navItems() as $nav) {
+                if (ltrim(self::normalizePath((string) $nav['url']), '/') !== $full) {
+                    continue;
+                }
+                if (!empty($nav['page_id'])) {
+                    $page = $this->find('page', 'pages', (int) $nav['page_id']);
+                    if ($page !== null) {
+                        return $page;
+                    }
+                }
+                return $this->navDoc($nav);
+            }
         }
 
         $first = $segments[0];

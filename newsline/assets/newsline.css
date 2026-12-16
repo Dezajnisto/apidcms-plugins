@@ -1,0 +1,345 @@
+/* Новости одной строкой (newsline): лента-указатель, а не портал.
+   Цвета и шрифты берутся из переменных темы (--amber/--text/--line/--sans/--serif),
+   с запасными значениями - поэтому блок одинаково живёт на тёмных и светлых темах. */
+
+.nl {
+    --nl-accent: var(--amber, var(--accent, #d4a556));
+    --nl-text: var(--text, var(--fg, #1a1a1a));
+    --nl-muted: var(--muted, #6b6b6b);
+    --nl-line: var(--line, rgba(128, 128, 128, .22));
+    --nl-card: var(--card, rgba(128, 128, 128, .06));
+    --nl-serif: var(--serif, var(--font-display, Georgia, 'Times New Roman', serif));
+    --nl-sans: var(--sans, var(--font-body, system-ui, -apple-system, 'Segoe UI', sans-serif));
+
+    width: 100%;
+    max-width: 840px;
+    margin: 0 auto;
+    padding: 40px 20px 56px;
+    color: var(--nl-text);
+    font-family: var(--nl-sans);
+    font-size: 17px;
+    line-height: 1.55;
+}
+
+.nl a { color: inherit; }
+
+.nl-head { margin-bottom: 22px; }
+
+.nl-title {
+    margin: 0 0 10px;
+    font-family: var(--nl-serif);
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -.01em;
+}
+
+.nl-intro {
+    margin: 0;
+    max-width: 640px;
+    color: var(--nl-muted);
+    font-size: 16px;
+}
+
+/* --- поиск и сброс --- */
+.nl-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.nl-search {
+    display: flex;
+    flex: 1 1 320px;
+    gap: 8px;
+    min-width: 0;
+}
+
+.nl-search input[type="search"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--nl-line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--nl-text);
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+}
+
+.nl-search input[type="search"]::placeholder { color: var(--nl-muted); opacity: .8; }
+.nl-search input[type="search"]:focus { border-color: var(--nl-accent); }
+
+.nl-search button {
+    flex: 0 0 auto;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--nl-accent);
+    color: #16120a;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.nl-search button:hover { filter: brightness(1.06); }
+
+.nl-reset {
+    color: var(--nl-accent);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nl-reset:hover { text-decoration: underline; }
+
+/* --- темы --- */
+.nl-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 26px;
+}
+
+.nl-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--nl-line);
+    border-radius: 999px;
+    color: var(--nl-muted);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: border-color .15s, color .15s;
+}
+
+.nl-tag span { font-size: 11px; opacity: .65; }
+.nl-tag:hover { border-color: var(--nl-accent); color: var(--nl-text); }
+.nl-tag.is-active {
+    border-color: var(--nl-accent);
+    background: var(--nl-accent);
+    color: #16120a;
+}
+.nl-tag.is-active span { opacity: .75; }
+
+/* --- лента по дням --- */
+.nl-days { display: flex; flex-direction: column; gap: 30px; }
+
+.nl-day__label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 10px;
+    color: var(--nl-accent);
+    font-family: var(--nl-sans);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.nl-day__label::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--nl-line);
+}
+
+.nl-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nl-item {
+    display: flex;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--nl-line);
+}
+
+.nl-item:last-child { border-bottom: 0; }
+
+.nl-item__time {
+    flex: 0 0 44px;
+    padding-top: 2px;
+    color: var(--nl-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .02em;
+}
+
+.nl-item__body { flex: 1 1 auto; min-width: 0; }
+
+.nl-item__line {
+    margin: 0;
+    font-family: var(--nl-serif);
+    font-size: 18px;
+    line-height: 1.45;
+}
+
+.nl-item__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+.nl-item__tag {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--nl-accent) 16%, transparent);
+    color: var(--nl-accent);
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-decoration: none;
+}
+
+.nl-item__film {
+    color: var(--nl-accent);
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--nl-accent) 45%, transparent);
+}
+
+.nl-item__film:hover { border-bottom-color: var(--nl-accent); }
+
+.nl-item__src {
+    color: var(--nl-muted);
+    text-decoration: none;
+}
+
+.nl-item__src::before { content: "· "; opacity: .7; }
+.nl-item__src:hover { color: var(--nl-text); text-decoration: underline; }
+
+/* --- страницы --- */
+.nl-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 34px;
+    font-size: 14px;
+}
+
+.nl-pager__link {
+    color: var(--nl-accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.nl-pager__link:hover { text-decoration: underline; }
+.nl-pager__num { color: var(--nl-muted); font-variant-numeric: tabular-nums; }
+
+.nl-empty {
+    padding: 34px 0;
+    border-top: 1px solid var(--nl-line);
+    border-bottom: 1px solid var(--nl-line);
+}
+
+.nl-empty h1,
+.nl-empty h2 {
+    margin: 0 0 8px;
+    font-family: var(--nl-serif);
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.nl-empty p { margin: 0 0 14px; color: var(--nl-muted); }
+
+.nl-note {
+    margin: 40px 0 0;
+    color: var(--nl-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* --- блок для главной --- */
+.nl-block {
+    max-width: none;
+    padding: 0;
+}
+
+.nl-block__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+.nl-block__title {
+    margin: 0;
+    font-family: var(--nl-serif);
+    font-size: clamp(22px, 2.6vw, 30px);
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.nl-block__more {
+    color: var(--nl-accent);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nl-block__more:hover { text-decoration: underline; }
+
+.nl-block__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nl-block__item {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 14px;
+    padding: 11px 0;
+    border-top: 1px solid var(--nl-line);
+}
+
+.nl-block__date {
+    color: var(--nl-muted);
+    font-size: 12px;
+    letter-spacing: .02em;
+}
+
+.nl-block__text {
+    margin: 0;
+    font-family: var(--nl-serif);
+    font-size: 17px;
+    line-height: 1.45;
+}
+
+.nl-block__src {
+    color: var(--nl-muted);
+    font-size: 12px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nl-block__src:hover { color: var(--nl-text); text-decoration: underline; }
+
+@media (max-width: 680px) {
+    .nl { padding: 28px 16px 40px; }
+    .nl-item { gap: 10px; }
+    .nl-item__time { flex-basis: 36px; }
+    .nl-item__line { font-size: 17px; }
+    .nl-block__item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .nl-block__date { order: -1; }
+    .nl-block__src { display: none; }
+}

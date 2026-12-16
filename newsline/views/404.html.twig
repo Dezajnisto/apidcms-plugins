@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }}{% if title_suffix %} - {{ title_suffix }}{% endif %}{% endblock %}
+{% block description %}{{ description }}{% endblock %}
+
+{% block content %}
+<div class="nl">
+    <div class="nl-empty">
+        <h1>Страница не найдена</h1>
+        <p>Новости живут один месяц, и этой страницы среди них уже нет.</p>
+        <a class="nl-reset" href="{{ base_url }}">К новостям</a>
+    </div>
+</div>
+{% endblock %}

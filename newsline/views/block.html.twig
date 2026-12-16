@@ -1,0 +1,19 @@
+{# Блок новостей для главной или любой другой страницы:
+   {{ newsline_block(5) }} - одна строка в шаблоне темы, правки темы не нужны. #}
+{% if items %}
+<section class="nl nl-block">
+    <div class="nl-block__head">
+        <h2 class="nl-block__title">{{ heading ?: 'Кино одной строкой' }}</h2>
+        <a class="nl-block__more" href="{{ base_url }}">Все новости <span aria-hidden="true">→</span></a>
+    </div>
+    <ul class="nl-block__list">
+        {% for item in items %}
+        <li class="nl-block__item">
+            <span class="nl-block__date">{{ item.day_label }}</span>
+            <p class="nl-block__text">{{ item.line }}{% if item.film_url and item.film_title %} <a class="nl-item__film" href="{{ item.film_url }}">{{ item.film_title }}</a>{% endif %}</p>
+            <a class="nl-block__src" href="{{ item.url }}" target="_blank" rel="nofollow noopener noreferrer">{{ item.source_title }}</a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}

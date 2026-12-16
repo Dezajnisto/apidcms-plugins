@@ -1,0 +1,152 @@
+{% extends "base.html.twig" %}
+
+{% block title %}Новости одной строкой{% endblock %}
+{% block page_title %}Новости одной строкой{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <div class="lg:col-span-2 space-y-6">
+
+            <div class="bg-white rounded-lg border border-gray-200">
+                <div class="px-4 py-3 border-b border-gray-200 flex flex-wrap items-center gap-3">
+                    <h2 class="font-semibold text-gray-900">Лента</h2>
+                    <span class="text-sm text-gray-500">{{ total }} {{ total == 1 ? 'строка' : 'строк' }}</span>
+                    <div class="ml-auto flex items-center gap-2">
+                        <a href="{{ page_url }}" target="_blank" class="text-sm text-blue-600 hover:underline">Открыть страницу</a>
+                        <form method="post" action="{{ admin_url('newsline/run') }}">
+                            <button type="submit" class="px-3 py-1.5 rounded-md text-sm bg-blue-600 text-white hover:bg-blue-700"
+                                    {% if not ai_ready %}disabled title="Не задан ключ DeepSeek"{% endif %}>
+                                Обновить сейчас
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                {% if not ai_ready %}
+                <div class="px-4 py-3 border-b border-amber-200 bg-amber-50 text-sm text-amber-900">
+                    Ключ DeepSeek не задан: прогон не сможет пересказать новости. Встроенный ассистент - Настройки - AI.
+                </div>
+                {% endif %}
+
+                {% if items is empty %}
+                <div class="px-4 py-10 text-center text-sm text-gray-500">
+                    Строк пока нет. Нажмите «Обновить сейчас» - плагин заберёт свежие записи из фидов и оставит главное.
+                </div>
+                {% else %}
+                <ul class="divide-y divide-gray-100">
+                    {% for item in items %}
+                    <li class="px-4 py-3">
+                        <div class="text-sm text-gray-900">{{ item.line }}</div>
+                        <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                            <span>{{ item.day_label }}, {{ item.time }}</span>
+                            {% if item.tag %}<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ item.tag }}</span>{% endif %}
+                            {% if item.film_title %}<span class="text-blue-600">{{ item.film_title }}</span>{% endif %}
+                            <a href="{{ item.url }}" target="_blank" rel="nofollow noopener" class="hover:underline">{{ item.source_title ?: item.url_host }}</a>
+                            <form method="post" action="{{ admin_url('newsline/delete/' ~ item.id) }}" class="ml-auto">
+                                <button type="submit" class="text-red-600 hover:underline text-xs">удалить</button>
+                            </form>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+
+            <div class="bg-white rounded-lg border border-gray-200">
+                <div class="px-4 py-3 border-b border-gray-200">
+                    <h2 class="font-semibold text-gray-900">Последние прогоны</h2>
+                </div>
+                {% if runs is empty %}
+                <div class="px-4 py-6 text-sm text-gray-500">Прогонов ещё не было.</div>
+                {% else %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500">
+                            <tr>
+                                <th class="px-4 py-2">Начало</th>
+                                <th class="px-4 py-2">Записей</th>
+                                <th class="px-4 py-2">Строк</th>
+                                <th class="px-4 py-2">Пропущено</th>
+                                <th class="px-4 py-2">Итог</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            {% for r in runs %}
+                            <tr>
+                                <td class="px-4 py-2 text-gray-700 whitespace-nowrap">{{ r.started_at }}</td>
+                                <td class="px-4 py-2 text-gray-700">{{ r.candidates }}</td>
+                                <td class="px-4 py-2 text-gray-700">{{ r.published }}</td>
+                                <td class="px-4 py-2 text-gray-700">{{ r.skipped }}</td>
+                                <td class="px-4 py-2">
+                                    {% if r.error %}<span class="text-red-600">{{ r.error }}</span>
+                                    {% elseif r.finished_at == '' %}<span class="text-gray-500">идёт или оборвался</span>
+                                    {% else %}<span class="text-gray-500">{{ r.note ?: 'ок' }}</span>{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <div class="space-y-6">
+            <div class="bg-white rounded-lg border border-gray-200">
+                <div class="px-4 py-3 border-b border-gray-200">
+                    <h2 class="font-semibold text-gray-900">Что настроено</h2>
+                </div>
+                <dl class="px-4 py-3 text-sm space-y-2">
+                    <div class="flex justify-between gap-3">
+                        <dt class="text-gray-500">Страница</dt>
+                        <dd class="text-gray-800">{{ page_url }}</dd>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <dt class="text-gray-500">Фидов</dt>
+                        <dd class="text-gray-800">{{ feeds|length }}</dd>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <dt class="text-gray-500">Храним</dt>
+                        <dd class="text-gray-800">{{ retention_days }} дней</dd>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <dt class="text-gray-500">Модель</dt>
+                        <dd class="text-gray-800">{{ ai_ready ? 'готова' : 'нет ключа' }}</dd>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <dt class="text-gray-500">Последний прогон</dt>
+                        <dd class="text-gray-800">{{ last_run ? last_run.started_at : 'не было' }}</dd>
+                    </div>
+                </dl>
+                <div class="px-4 py-3 border-t border-gray-200 space-y-2 text-sm">
+                    <a href="{{ admin_url('plugins/newsline') }}?tab=settings" class="text-blue-600 hover:underline">Настройки плагина</a>
+                    <p class="text-xs text-gray-500 leading-relaxed">
+                        Прогон по расписанию: <code>php plugins/newsline/bin/fetch.php</code> - повесить в cron раз в день.
+                    </p>
+                </div>
+            </div>
+
+            {% if feeds is not empty %}
+            <div class="bg-white rounded-lg border border-gray-200">
+                <div class="px-4 py-3 border-b border-gray-200">
+                    <h2 class="font-semibold text-gray-900">Фиды</h2>
+                </div>
+                <ul class="px-4 py-3 text-sm space-y-1.5">
+                    {% for f in feeds %}
+                    <li class="flex flex-col">
+                        <span class="text-gray-800">{{ f.title }}</span>
+                        <span class="text-xs text-gray-400 break-all">{{ f.url }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}

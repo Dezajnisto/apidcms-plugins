@@ -1,0 +1,87 @@
+{# Страница «новости одной строкой»: лента по дням, фильтр по темам и поиск.
+   Оформление - в assets/newsline.css, цвета берутся из переменных темы
+   (--amber/--text/--line...), с запасными значениями для светлых тем. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }}{% if title_suffix %} - {{ title_suffix }}{% endif %}{% endblock %}
+{% block description %}{{ description }}{% endblock %}
+
+{% block content %}
+<div class="nl">
+    <div class="nl-head">
+        <h1 class="nl-title">{{ page_heading }}</h1>
+        {% if page_intro %}<p class="nl-intro">{{ page_intro }}</p>{% endif %}
+    </div>
+
+    <div class="nl-bar">
+        <form class="nl-search" method="get" action="{{ base_url }}" role="search">
+            {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+            <input type="search" name="q" value="{{ q }}" placeholder="Слово в новости или название фильма" aria-label="Поиск по новостям">
+            <button type="submit">Найти</button>
+        </form>
+        {% if tag or q %}
+        <a class="nl-reset" href="{{ base_url }}">Сбросить всё</a>
+        {% endif %}
+    </div>
+
+    {% if tag_chips and tag_chips|length > 1 %}
+    <nav class="nl-tags" aria-label="Темы новостей">
+        {% for c in tag_chips %}
+        <a class="nl-tag{{ c.active ? ' is-active' : '' }}" href="{{ c.url }}">{{ c.tag }} <span>{{ c.count }}</span></a>
+        {% endfor %}
+    </nav>
+    {% endif %}
+
+    {% if days %}
+    <div class="nl-days">
+        {% for d in days %}
+        <section class="nl-day">
+            <h2 class="nl-day__label"><span>{{ d.label }}</span></h2>
+            <ul class="nl-list">
+                {% for item in d.items %}
+                <li class="nl-item">
+                    <span class="nl-item__time">{{ item.time }}</span>
+                    <div class="nl-item__body">
+                        <p class="nl-item__line">{{ item.line }}</p>
+                        <div class="nl-item__meta">
+                            {% if item.tag %}<a class="nl-item__tag" href="{{ base_url }}?tag={{ item.tag|url_encode }}">{{ item.tag }}</a>{% endif %}
+                            {% if item.film_url and item.film_title %}<a class="nl-item__film" href="{{ item.film_url }}">{{ item.film_title }}</a>{% endif %}
+                            <a class="nl-item__src" href="{{ item.url }}" target="_blank" rel="nofollow noopener noreferrer">{{ item.source_title ?: item.url_host }}</a>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <nav class="nl-pager" aria-label="Страницы">
+        {% if current_page > 1 %}
+        {% set prev = current_page - 1 %}
+        <a class="nl-pager__link" rel="prev" href="{{ prev == 1 ? base_url ~ (query_prefix ? '?' ~ query_prefix : '') : base_url ~ '/page/' ~ prev ~ (query_prefix ? '?' ~ query_prefix : '') }}">← Новее</a>
+        {% endif %}
+        <span class="nl-pager__num">{{ current_page }} / {{ total_pages }}</span>
+        {% if current_page < total_pages %}
+        <a class="nl-pager__link" rel="next" href="{{ base_url ~ '/page/' ~ (current_page + 1) ~ (query_prefix ? '?' ~ query_prefix : '') }}">Старее →</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="nl-empty">
+        {% if tag or q %}
+        <h2>Ничего не нашлось</h2>
+        <p>Попробуй снять фильтр или изменить запрос.</p>
+        <a class="nl-reset" href="{{ base_url }}">Сбросить всё</a>
+        {% else %}
+        <h2>Пока пусто</h2>
+        <p>Новости появляются раз в день: модель разбирает свежие ленты и оставляет главное одной строкой.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <p class="nl-note">Новости живут здесь один месяц, архива нет. У каждой строки - ссылка на первоисточник.</p>
+</div>
+{% endblock %}

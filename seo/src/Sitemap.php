@@ -50,7 +50,14 @@ class Sitemap
                 $paths = [$canonical];
             }
 
-            $lastmod = (string) ($row['updated_at'] ?? ($doc['lastmod'] ?? ''));
+            // Дата изменения — когда менялся сам контент, а не когда последний раз
+            // проходил сканер SEO (после скана все lastmod в карте одинаковые,
+            // и робот перестаёт замечать правки). У записи своей даты может не
+            // быть — тогда остаётся дата из SEO-таблицы.
+            $lastmod = trim((string) ($doc['lastmod'] ?? ''));
+            if ($lastmod === '') {
+                $lastmod = (string) ($row['updated_at'] ?? '');
+            }
             $timestamp = $lastmod !== '' ? strtotime($lastmod) : false;
 
             foreach ($paths as $path) {

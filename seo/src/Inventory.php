@@ -310,6 +310,13 @@ class Inventory
             if (in_array($nav['page_type'], ['external', 'raw', 'search', 'ai'], true)) {
                 continue;
             }
+            // В навигации живут и группирующие пункты меню без своей страницы
+            // (url «#» — только выпадающий список). Такой «адрес» попадал
+            // в карту как https://site/# — роботы тянули битую ссылку.
+            $navUrl = trim((string) ($nav['url'] ?? ''));
+            if ($navUrl === '' || $navUrl === '#' || strpos($navUrl, '#') !== false) {
+                continue;
+            }
             $docs[] = [
                 'key' => Store::makeKey('landing', '', (int) $nav['id']),
                 'url' => self::normalizePath((string) $nav['url']),
@@ -360,7 +367,8 @@ class Inventory
 
             $select = ['id'];
             $select[] = in_array('slug', $columns, true) ? 'slug' : 'id AS slug';
-            $select[] = in_array('updated_at', $columns, true) ? 'updated_at' : 'id AS updated_at';
+            $hasUpdatedAt = in_array('updated_at', $columns, true);
+            $select[] = $hasUpdatedAt ? 'updated_at' : 'id';
             $where = in_array('status', $columns, true)
                 ? "WHERE status IS NULL OR status = '' OR status = 'active'"
                 : '';
@@ -383,7 +391,9 @@ class Inventory
                 $docs[] = [
                     'key' => Store::makeKey('record', $table, (int) $row['id']),
                     'url' => self::normalizePath($base . '/' . $slug),
-                    'lastmod' => (string) ($row['updated_at'] ?? ''),
+                    // Таблица без updated_at (в CMS такие есть): пустая дата —
+                    // честнее, чем id записи на месте даты.
+                    'lastmod' => $hasUpdatedAt ? (string) ($row['updated_at'] ?? '') : '',
                     'type' => 'record',
                     'table' => $table,
                     'id' => (int) $row['id'],
